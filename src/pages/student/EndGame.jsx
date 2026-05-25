@@ -32,7 +32,7 @@ export default function EndGame({ player }) {
     <div className="page animate-fadeIn" style={{ gap: 'var(--space-md)', paddingBottom: 'var(--space-2xl)' }}>
       <div style={{ textAlign: 'center', margin: 'var(--space-md) 0' }}>
         <h1 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 900, color: 'var(--accent-coral)' }}>
-          🏁 Game Over!
+          Game Over!
         </h1>
         <p style={{ color: 'var(--text-secondary)' }}>
           The final scores are in. Time to reveal all identities.
@@ -84,7 +84,7 @@ export default function EndGame({ player }) {
       {/* Final Class Leaderboard (REVEALED) */}
       <div className="card" style={{ padding: 'var(--space-sm)', marginTop: 'var(--space-md)' }}>
         <h3 style={{ padding: 'var(--space-md) var(--space-md) var(--space-sm)', fontSize: 'var(--font-size-lg)', fontWeight: 900, textAlign: 'center' }}>
-          🏆 Final Revealed Leaderboard
+          Final Revealed Leaderboard
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {overallSorted.map((p, index) => {
@@ -120,7 +120,7 @@ export default function EndGame({ player }) {
       {/* Reflection prompts */}
       <div className="card card--warm" style={{ borderLeft: '4px solid var(--accent-lavender)' }}>
         <h3 style={{ fontSize: 'var(--font-size-md)', fontWeight: 900, marginBottom: 'var(--space-sm)' }}>
-          💬 Discussion & Reflection Prompts
+          Discussion & Reflection Prompts
         </h3>
         <ul style={{ paddingLeft: 'var(--space-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', fontSize: 'var(--font-size-sm)' }}>
           {reflectionPrompts.map((prompt, i) => (

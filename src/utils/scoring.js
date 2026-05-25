@@ -1,4 +1,5 @@
 import { ANIMALS, SPEAKERS, MOST_RESTRICTED } from '../config/animals.js';
+import { ROUNDS } from '../config/rounds.js';
 
 /**
  * Calculate scores for all players after a round.
@@ -6,6 +7,7 @@ import { ANIMALS, SPEAKERS, MOST_RESTRICTED } from '../config/animals.js';
  */
 export function calculateRoundScores(players, groups, round, cowRolls, dogRolls, penalties, rabbitExampleGroups, solidarityForfeits) {
   const scores = {};
+  const roundConfig = ROUNDS[round - 1];
 
   for (const [playerId, player] of Object.entries(players)) {
     const animal = player.animal;
@@ -23,7 +25,9 @@ export function calculateRoundScores(players, groups, round, cowRolls, dogRolls,
     // Group completion bonus
     let completionBonus = 0;
     const playerGroup = player.groupId ? groups[player.groupId] : null;
-    if (playerGroup && playerGroup.valid === true) {
+    const isGroupValid = playerGroup ? validateGroup(playerGroup, players, roundConfig) : false;
+    
+    if (isGroupValid) {
       completionBonus = 2;
     }
 
@@ -31,8 +35,8 @@ export function calculateRoundScores(players, groups, round, cowRolls, dogRolls,
     let groupBonus = 0;
 
     // Cow bad luck: if a cow in the group rolled bad, everyone in group loses 1
-    if (playerGroup && playerGroup.valid === true) {
-      const groupMembers = playerGroup.members || [];
+    if (isGroupValid) {
+      const groupMembers = Array.isArray(playerGroup.members) ? playerGroup.members : Object.keys(playerGroup.members || {});
       for (const memberId of groupMembers) {
         if (cowRolls && cowRolls[memberId] === true) {
           groupBonus -= 1;
@@ -78,7 +82,8 @@ export function coinFlip() {
  * Validate a group against a round's requirements
  */
 export function validateGroup(group, players, roundConfig) {
-  const memberAnimals = (group.members || []).map(id => players[id]?.animal).filter(Boolean);
+  const memberIds = Array.isArray(group.members) ? group.members : Object.keys(group.members || {});
+  const memberAnimals = memberIds.map(id => players[id]?.animal).filter(Boolean);
   const size = memberAnimals.length;
 
   // Check group size

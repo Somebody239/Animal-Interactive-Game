@@ -59,7 +59,8 @@ function TeacherFlow() {
         timerRunning: false,
         timerEnd: 0,
         leaderboardVisible: false,
-        animalsRevealed: false
+        animalsRevealed: false,
+        testMode: false
       }).catch(err => console.error("Failed to initialize game:", err));
     }
   }, [gameState, gameLoading, isAuthenticated]);
@@ -84,7 +85,7 @@ function TeacherFlow() {
   // Render teacher sub-dashboard based on current game state
   switch (gameState?.state) {
     case 'lobby':
-      return <Lobby players={players} />;
+      return <Lobby players={players} gameState={gameState} />;
     case 'round':
       return (
         <RoundControl

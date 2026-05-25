@@ -716,6 +716,163 @@ input, select, textarea {
 }
 
 /* ============================================
+   STUDENT PROFILE PAGE (compact, no-scroll)
+   ============================================ */
+
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: var(--space-md) var(--space-md) 80px;
+  max-width: 480px;
+  margin: 0 auto;
+  width: 100%;
+  gap: 0;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--bg-warm-dark);
+  margin-bottom: var(--space-sm);
+}
+
+.profile-header__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.profile-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
+
+.profile-identity {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.profile-name {
+  font-weight: 800;
+  font-size: var(--font-size-lg);
+}
+
+.profile-animal {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.profile-points {
+  font-size: var(--font-size-2xl);
+  font-weight: 900;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.profile-points__label {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* Rules: plain rows, tight */
+.profile-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-sm);
+  flex: 0 0 auto;
+}
+
+.profile-rule {
+  display: flex;
+  gap: var(--space-sm);
+  padding: 5px 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+}
+
+.profile-rule:last-child {
+  border-bottom: none;
+}
+
+.profile-rule__label {
+  font-weight: 800;
+  color: var(--text-secondary);
+  min-width: 70px;
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding-top: 1px;
+}
+
+.profile-rule__value {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.profile-rule--bonus .profile-rule__value {
+  color: #A07A00;
+  font-weight: 700;
+}
+
+/* Challenge: anchored at bottom */
+.profile-challenge {
+  margin-top: auto;
+  background: var(--bg-warm);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.profile-challenge__header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin-bottom: 4px;
+}
+
+.profile-challenge__round {
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--accent-sky);
+  letter-spacing: 0.04em;
+}
+
+.profile-challenge__name {
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.profile-challenge__req {
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.profile-challenge__solidarity {
+  font-size: var(--font-size-xs);
+  color: #A07A00;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+/* ============================================
    MOBILE SAFE AREA (for bottom tab bar)
    ============================================ */
 

@@ -24,7 +24,7 @@ export default function OfflineBanner() {
 
   return (
     <div className="offline-banner">
-      ⚡ You are offline. Reconnecting to the game...
+      You are offline. Reconnecting to the game...
     </div>
   );
 }

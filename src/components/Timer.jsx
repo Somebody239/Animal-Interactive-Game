@@ -36,11 +36,11 @@ export default function Timer({ timerEnd, timerRunning, size = 'large' }) {
   return (
     <div className={className} style={size === 'small' ? { fontSize: 'var(--font-size-xl)', padding: '8px 16px' } : {}}>
       {timerRunning && remaining > 0 ? (
-        <span>⏱ {formatTime(remaining)}</span>
+        <span>{formatTime(remaining)}</span>
       ) : timerRunning && remaining === 0 ? (
-        <span style={{ color: 'var(--accent-coral)' }}>⏰ Time's Up!</span>
+        <span style={{ color: 'var(--accent-coral)' }}>Time's Up!</span>
       ) : (
-        <span style={{ color: 'var(--text-muted)' }}>⏱ {formatTime(0)}</span>
+        <span style={{ color: 'var(--text-muted)' }}>{formatTime(0)}</span>
       )}
     </div>
   );

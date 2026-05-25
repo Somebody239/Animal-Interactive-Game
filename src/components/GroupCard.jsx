@@ -1,72 +1,106 @@
 import React from 'react';
+import { ANIMALS } from '../config/animals.js';
+import { validateGroup } from '../utils/scoring.js';
+import { ROUNDS } from '../config/rounds.js';
 
 /**
  * GroupCard Component
- * Displays a group and its members (using names, animal emoji can be shown if revealed).
- * Under the student view, it shows first name only (or just name).
- * In teacher view, it displays validity controls.
+ * Displays a group of members as circular profile avatars containing their secret animal emoji,
+ * with their names directly underneath. It automatically computes validation using
+ * validateGroup and displays a colored border (green for valid, dashed red for invalid) with a small badge.
  */
-export default function GroupCard({ group, players, onValidToggle, isTeacher = false, onSelectExample, selectedExampleId }) {
-  const members = group.members || [];
-  const isValid = group.valid;
-  
-  const cardClass = [
-    'group-card animate-fadeIn',
-    isValid === true ? 'group-card--valid' : '',
-    isValid === false ? 'group-card--invalid' : ''
-  ].filter(Boolean).join(' ');
+export default function GroupCard({ group, players, currentRound }) {
+  const members = Array.isArray(group.members) ? group.members : Object.keys(group.members || {});
+  const roundConfig = ROUNDS[currentRound - 1];
+  const isValid = validateGroup(group, players, roundConfig);
+
+  const borderStyle = isValid 
+    ? '2px solid var(--accent-mint)' 
+    : '2px dashed var(--accent-coral)';
+    
+  const shadowStyle = isValid
+    ? '0 4px 12px rgba(46, 204, 113, 0.12)'
+    : 'none';
 
   return (
-    <div className={cardClass}>
-      <div className="group-card__header">
-        <span className="group-card__name">{group.name}</span>
-        <div>
-          {isValid === true && <span className="badge badge--mint">✓ Valid</span>}
-          {isValid === false && <span className="badge badge--coral">✗ Invalid</span>}
-          {isValid === undefined || isValid === null ? <span className="badge badge--gold">Pending</span> : null}
-        </div>
+    <div style={{
+      border: borderStyle,
+      borderRadius: 'var(--radius-lg)',
+      padding: 'var(--space-md)',
+      background: 'var(--bg-card)',
+      boxShadow: shadowStyle,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: 'var(--space-md)',
+      position: 'relative',
+      minWidth: '220px',
+      flex: '1 1 calc(33.333% - var(--space-md))',
+      maxWidth: '300px',
+      margin: '0 auto var(--space-md)'
+    }}>
+      {/* Validation Badge */}
+      <div style={{
+        position: 'absolute',
+        top: '-10px',
+        right: '12px',
+        background: isValid ? 'var(--accent-mint)' : 'var(--accent-coral)',
+        color: 'white',
+        fontSize: '10px',
+        fontWeight: 800,
+        padding: '2px 8px',
+        borderRadius: '10px',
+        textTransform: 'uppercase',
+        letterSpacing: '0.04em',
+        boxShadow: 'var(--shadow-sm)'
+      }}>
+        {isValid ? 'Valid' : 'Invalid'}
       </div>
-      
-      <div className="group-card__members" style={{ marginBottom: 'var(--space-md)' }}>
+
+      {/* Member profiles row */}
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        gap: 'var(--space-md)'
+      }}>
         {members.map(memberId => {
           const p = players[memberId];
+          const anim = p ? ANIMALS[p.animal] : null;
           return (
-            <span key={memberId} className="group-card__member">
-              {p ? p.name : 'Unknown Player'}
-            </span>
+            <div key={memberId} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', width: '64px', gap: '4px' }}>
+              <div style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '50%',
+                background: anim?.gradient || 'var(--bg-warm-dark)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.4rem',
+                boxShadow: 'var(--shadow-sm)',
+                border: '2px solid white'
+              }}>
+                {anim?.emoji || '❓'}
+              </div>
+              <span style={{ 
+                fontSize: '10px', 
+                fontWeight: 700, 
+                width: '100%', 
+                overflow: 'hidden', 
+                textOverflow: 'ellipsis', 
+                whiteSpace: 'nowrap', 
+                color: 'var(--text-primary)' 
+              }}>
+                {p ? p.name : 'Unknown'}
+              </span>
+            </div>
           );
         })}
         {members.length === 0 && (
-          <span style={{ color: 'var(--text-muted)', fontSize: 'var(--font-size-sm)' }}>No members yet</span>
+          <span style={{ color: 'var(--text-muted)', fontSize: 'var(--font-size-xs)' }}>No members yet</span>
         )}
       </div>
-
-      {isTeacher && (
-        <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-          <button 
-            onClick={() => onValidToggle(group.id, true)} 
-            className={`btn btn--small ${isValid === true ? 'btn--success' : 'btn--secondary'}`}
-          >
-            ✓ Valid
-          </button>
-          <button 
-            onClick={() => onValidToggle(group.id, false)} 
-            className={`btn btn--small ${isValid === false ? 'btn--danger' : 'btn--secondary'}`}
-          >
-            ✗ Invalid
-          </button>
-          
-          {onSelectExample && (
-            <button
-              onClick={() => onSelectExample(group.id)}
-              className={`btn btn--small ${selectedExampleId === group.id ? 'btn--warning' : 'btn--secondary'}`}
-              style={{ flex: 1 }}
-            >
-              ⭐ Example Group
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

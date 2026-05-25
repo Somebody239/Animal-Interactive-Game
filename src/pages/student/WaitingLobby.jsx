@@ -44,7 +44,7 @@ export default function WaitingLobby({ playerName }) {
         </div>
 
         <div style={{ marginTop: 'var(--space-xl)', fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)' }}>
-          💡 When the game starts, you'll be assigned a secret animal card.
+          When the game starts, you'll be assigned a secret animal card.
         </div>
       </div>
     </div>

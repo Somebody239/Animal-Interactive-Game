@@ -3,9 +3,22 @@
  * Works for 8–24 players. Chickens are always the remainder (largest group).
  */
 
-export function distributeAnimals(n) {
-  if (n < 8) throw new Error('Need at least 8 players');
+export function distributeAnimals(n, testMode = false) {
+  if (n < 8) {
+    if (!testMode) {
+      throw new Error('Need at least 8 players');
+    }
+    // Test mode: distribute available roles sequentially among fewer players
+    const testRoles = ['chicken', 'bird', 'cow', 'rabbit', 'dog', 'cat'];
+    const dist = { chicken: 0, cow: 0, rabbit: 0, dog: 0, cat: 0, bird: 0 };
+    for (let i = 0; i < n; i++) {
+      const role = testRoles[i % testRoles.length];
+      dist[role] = (dist[role] || 0) + 1;
+    }
+    return dist;
+  }
   if (n > 30) throw new Error('Maximum 30 players supported');
+
 
   let birds    = n >= 20 ? 2 : 1;
   let cats     = Math.max(1, Math.floor(n * 0.13));

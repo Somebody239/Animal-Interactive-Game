@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { db, ref, update, push, remove } from '../../config/firebase.js';
 import { getNextGroupName } from '../../utils/helpers.js';
 import { useToast } from '../../components/Toast.jsx';
+import { validateGroup } from '../../utils/scoring.js';
+import { ROUNDS } from '../../config/rounds.js';
 
-export default function GroupPanel({ player, players, groups, currentRound }) {
+export default function GroupPanel({ player, players, groups, currentRound, gameState }) {
   const addToast = useToast();
   const [loading, setLoading] = useState(false);
   const [cowAlertOpen, setCowAlertOpen] = useState(false);
@@ -11,6 +13,179 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
 
   const currentGroupId = player?.groupId;
   const currentGroup = currentGroupId ? groups[currentGroupId] : null;
+
+  const handleToggleMember = async (otherId, otherName, inGroup) => {
+    if (!currentGroupId) return;
+    setLoading(true);
+    try {
+      const updates = {};
+      const currentMembers = { ...currentGroup.members };
+      
+      if (inGroup) {
+        delete currentMembers[otherId];
+        const remainingKeys = Object.keys(currentMembers);
+        if (remainingKeys.length === 0) {
+          updates[`groups/${currentGroupId}`] = null;
+        } else {
+          updates[`groups/${currentGroupId}/members/${otherId}`] = null;
+          updates[`groups/${currentGroupId}/valid`] = validateGroup({ members: currentMembers }, players, ROUNDS[currentRound - 1]);
+        }
+        updates[`players/${otherId}/groupId`] = null;
+      } else {
+        const otherPlayer = players[otherId];
+        if (otherPlayer?.groupId) {
+          const oldGroup = groups[otherPlayer.groupId];
+          if (oldGroup) {
+            const rem = Object.keys(oldGroup.members || {}).filter(id => id !== otherId);
+            if (rem.length === 0) {
+              updates[`groups/${otherPlayer.groupId}`] = null;
+            } else {
+              updates[`groups/${otherPlayer.groupId}/members/${otherId}`] = null;
+              const remObj = {};
+              rem.forEach(id => { remObj[id] = oldGroup.members[id]; });
+              updates[`groups/${otherPlayer.groupId}/valid`] = validateGroup({ members: remObj }, players, ROUNDS[currentRound - 1]);
+            }
+          }
+        }
+        currentMembers[otherId] = otherName;
+        updates[`groups/${currentGroupId}/members/${otherId}`] = otherName;
+        updates[`groups/${currentGroupId}/valid`] = validateGroup({ members: currentMembers }, players, ROUNDS[currentRound - 1]);
+        updates[`players/${otherId}/groupId`] = currentGroupId;
+      }
+      await update(ref(db), updates);
+      addToast(inGroup ? 'Removed member' : 'Added member', 'success');
+    } catch (err) {
+      console.error(err);
+      addToast('Failed to modify group membership', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAutoCreateTestGroup = async () => {
+    setLoading(true);
+    try {
+      let groupId = currentGroupId;
+      const updates = {};
+      
+      // 1. Create group if needed
+      if (!groupId) {
+        const groupRef = push(ref(db, 'groups'));
+        groupId = groupRef.key;
+        const groupName = getNextGroupName();
+        updates[`groups/${groupId}`] = {
+          id: groupId,
+          name: groupName,
+          createdBy: player.id,
+          round: currentRound,
+          members: { [player.id]: player.name },
+          valid: false
+        };
+        updates[`players/${player.id}/groupId`] = groupId;
+      }
+
+      // 2. Identify existing players/bots we can use
+      const allOtherPlayers = Object.entries(players)
+        .filter(([id]) => id !== player.id)
+        .map(([id, p]) => ({ id, ...p }));
+      
+      let requiredOtherCount = 3;
+      if (currentRound === 1) requiredOtherCount = 3;
+      else if (currentRound === 2) requiredOtherCount = 4;
+      else if (currentRound === 3) requiredOtherCount = 3;
+      else if (currentRound === 4) requiredOtherCount = 4;
+
+      const recruitedPlayers = [...allOtherPlayers];
+      const neededNewBots = requiredOtherCount - recruitedPlayers.length;
+      for (let i = 0; i < neededNewBots; i++) {
+        const botId = `bot-auto-${i}-${Date.now().toString(36)}`;
+        const botName = `Auto Bot ${String.fromCharCode(65 + i)}`;
+        const newBot = {
+          name: botName,
+          score: 0,
+          penalties: 0,
+          groupId: groupId,
+          joinedAt: Date.now() + i,
+          isBot: true
+        };
+        updates[`players/${botId}`] = newBot;
+        recruitedPlayers.push({ id: botId, ...newBot });
+      }
+
+      // Clean up group members first
+      updates[`groups/${groupId}/members`] = { [player.id]: player.name };
+
+      const targetRecruits = recruitedPlayers.slice(0, requiredOtherCount);
+      
+      if (currentRound === 1) {
+        targetRecruits.forEach((p, idx) => {
+          let role = 'dog';
+          if (idx === 0) role = 'cow';
+          else if (idx === 1) role = 'chicken';
+          updates[`players/${p.id}/animal`] = role;
+          updates[`players/${p.id}/groupId`] = groupId;
+          updates[`groups/${groupId}/members/${p.id}`] = p.name;
+        });
+      } else if (currentRound === 2) {
+        targetRecruits.forEach((p, idx) => {
+          let role = 'dog';
+          if (idx === 0) role = 'rabbit';
+          else if (idx === 1) role = 'cat';
+          updates[`players/${p.id}/animal`] = role;
+          updates[`players/${p.id}/groupId`] = groupId;
+          updates[`groups/${groupId}/members/${p.id}`] = p.name;
+        });
+      } else if (currentRound === 3) {
+        targetRecruits.forEach((p, idx) => {
+          let role = 'cat';
+          if (idx === 0) role = 'cat';
+          else if (idx === 1) role = 'bird';
+          else if (idx === 2) role = 'dog';
+          updates[`players/${p.id}/animal`] = role;
+          updates[`players/${p.id}/groupId`] = groupId;
+          updates[`groups/${groupId}/members/${p.id}`] = p.name;
+        });
+      } else if (currentRound === 4) {
+        targetRecruits.forEach((p, idx) => {
+          let role = 'dog';
+          if (idx === 0) role = 'rabbit';
+          else if (idx === 1) role = 'chicken';
+          updates[`players/${p.id}/animal`] = role;
+          updates[`players/${p.id}/groupId`] = groupId;
+          updates[`groups/${groupId}/members/${p.id}`] = p.name;
+        });
+      }
+
+      // Remove recruited players from old groups
+      targetRecruits.forEach(p => {
+        if (p.groupId && p.groupId !== groupId) {
+          updates[`groups/${p.groupId}/members/${p.id}`] = null;
+          const oldGroup = groups[p.groupId];
+          if (oldGroup) {
+            const rem = Object.keys(oldGroup.members || {}).filter(id => id !== p.id && !targetRecruits.some(tr => tr.id === id));
+            if (rem.length === 0) {
+              updates[`groups/${p.groupId}`] = null;
+            } else {
+              updates[`groups/${p.groupId}/members/${p.id}`] = null;
+              const remObj = {};
+              rem.forEach(id => { remObj[id] = oldGroup.members[id]; });
+              updates[`groups/${p.groupId}/valid`] = validateGroup({ members: remObj }, players, ROUNDS[currentRound - 1]);
+            }
+          }
+        }
+      });
+
+      updates[`groups/${groupId}/valid`] = true; // Auto-created test groups are guaranteed valid
+
+      await update(ref(db), updates);
+      addToast('Auto-created a valid test group!', 'success');
+    } catch (err) {
+      console.error(err);
+      addToast('Failed to auto-create test group', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Cow check: show reminder
   const handleActionWithCowCheck = (type, targetId) => {
@@ -31,15 +206,24 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
         const groupName = getNextGroupName();
 
         const updates = {};
+        const groupMembers = { [player.id]: player.name };
+        const isValid = validateGroup({ members: groupMembers }, players, ROUNDS[currentRound - 1]);
+
         updates[`groups/${groupId}`] = {
           id: groupId,
           name: groupName,
           createdBy: player.id,
           round: currentRound,
-          members: { [player.id]: player.name },
-          valid: null
+          members: groupMembers,
+          valid: isValid
         };
         updates[`players/${player.id}/groupId`] = groupId;
+
+        const logRef = push(ref(db, 'logs'));
+        updates[`logs/${logRef.key}`] = {
+          text: `${player.name} created a group`,
+          timestamp: Date.now()
+        };
 
         await update(ref(db), updates);
         addToast(`Created and joined ${groupName}!`, 'success');
@@ -51,8 +235,18 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
         }
 
         const updates = {};
+        const groupMembers = { ...targetGroup.members, [player.id]: player.name };
+        const isValid = validateGroup({ members: groupMembers }, players, ROUNDS[currentRound - 1]);
+
         updates[`groups/${targetId}/members/${player.id}`] = player.name;
+        updates[`groups/${targetId}/valid`] = isValid;
         updates[`players/${player.id}/groupId`] = targetId;
+
+        const logRef = push(ref(db, 'logs'));
+        updates[`logs/${logRef.key}`] = {
+          text: `${player.name} joined a group`,
+          timestamp: Date.now()
+        };
 
         await update(ref(db), updates);
         addToast(`Joined ${targetGroup.name}!`, 'success');
@@ -61,13 +255,24 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
 
         const updates = {};
         updates[`players/${player.id}/groupId`] = null;
-        updates[`groups/${currentGroupId}/members/${player.id}`] = null;
 
         // If leaving makes the group empty, remove the group
         const remainingMembers = Object.keys(currentGroup.members || {}).filter(id => id !== player.id);
         if (remainingMembers.length === 0) {
           updates[`groups/${currentGroupId}`] = null;
+        } else {
+          updates[`groups/${currentGroupId}/members/${player.id}`] = null;
+          const remObj = {};
+          remainingMembers.forEach(id => { remObj[id] = currentGroup.members[id]; });
+          const isValid = validateGroup({ members: remObj }, players, ROUNDS[currentRound - 1]);
+          updates[`groups/${currentGroupId}/valid`] = isValid;
         }
+
+        const logRef = push(ref(db, 'logs'));
+        updates[`logs/${logRef.key}`] = {
+          text: `${player.name} left group`,
+          timestamp: Date.now()
+        };
 
         await update(ref(db), updates);
         addToast(`Left group`, 'info');
@@ -87,7 +292,7 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
   return (
     <div className="page animate-fadeIn has-tab-bar" style={{ gap: 'var(--space-md)' }}>
       <h2 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 900, alignSelf: 'flex-start' }}>
-        👥 Group Formation
+        Group Formation
       </h2>
 
       {/* Cow Alert Modal */}
@@ -130,7 +335,7 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
         <div className="card card--animal" style={{ '--animal-color': 'var(--accent-mint)', display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 'var(--font-size-xl)', fontWeight: 900 }}>
-              🏡 Your Group: {currentGroup.name}
+              Your Group: {currentGroup.name}
             </span>
             <span className="badge badge--mint">Joined</span>
           </div>
@@ -158,7 +363,6 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
         </div>
       ) : (
         <div className="card" style={{ textAlign: 'center', borderStyle: 'dashed', border: '2px dashed var(--bg-warm-dark)', background: 'transparent' }}>
-          <span style={{ fontSize: '2.5rem' }}>⛺</span>
           <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 800, marginTop: 'var(--space-sm)' }}>
             Not in a group yet
           </h3>
@@ -190,9 +394,58 @@ export default function GroupPanel({ player, players, groups, currentRound }) {
         </div>
       )}
 
+      {/* Dev/Testing Tools */}
+      {gameState?.testMode && (
+        <div className="card card--glass" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', borderLeft: '4px solid var(--accent-gold)', width: '100%' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 'var(--font-size-md)', fontWeight: 800 }}>Test Mode: Group Builder</span>
+            <span className="badge badge--gold">Dev Shortcuts</span>
+          </div>
+
+          <button 
+            onClick={handleAutoCreateTestGroup} 
+            disabled={loading}
+            className="btn btn--primary btn--small"
+            style={{ alignSelf: 'flex-start' }}
+          >
+            Auto-Create Valid Group for Round {currentRound}
+          </button>
+
+          {currentGroup && (
+            <div style={{ marginTop: 'var(--space-sm)' }}>
+              <h4 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: 'var(--space-xs)' }}>
+                Recruit/Dismiss Players (Bots & Others):
+              </h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)', maxHeight: '180px', overflowY: 'auto', paddingRight: '4px' }}>
+                {Object.entries(players)
+                  .filter(([id]) => id !== player.id)
+                  .map(([id, p]) => {
+                    const isMember = Object.keys(currentGroup.members || {}).includes(id);
+                    return (
+                      <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-warm)', padding: '6px 8px', borderRadius: 'var(--radius-sm)', fontSize: 'var(--font-size-xs)' }}>
+                        <span>
+                          <strong>{p.name}</strong> ({p.animal ? p.animal.toUpperCase() : 'NO ROLE'})
+                        </span>
+                        <button
+                          onClick={() => handleToggleMember(id, p.name, isMember)}
+                          disabled={loading}
+                          className={`btn btn--small ${isMember ? 'btn--danger' : 'btn--success'}`}
+                          style={{ padding: '2px 8px', minHeight: '20px', fontSize: '10px' }}
+                        >
+                          {isMember ? '− Remove' : '+ Add'}
+                        </button>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Browse Open Groups */}
       <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 800, alignSelf: 'flex-start', marginTop: 'var(--space-md)' }}>
-        ⛺ Open Groups ({activeGroups.length})
+        Open Groups ({activeGroups.length})
       </h3>
 
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>

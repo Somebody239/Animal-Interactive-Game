@@ -41,7 +41,6 @@ export default function ScoreUpdate({ player, currentRound }) {
   return (
     <div className="page animate-fadeIn" style={{ gap: 'var(--space-md)', justifyContent: 'center', minHeight: 'calc(100vh - 40px)' }}>
       <div className="card card--glass" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-        <div style={{ fontSize: '4rem' }}>📊</div>
         <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 900 }}>
           Round {currentRound} Complete!
         </h1>

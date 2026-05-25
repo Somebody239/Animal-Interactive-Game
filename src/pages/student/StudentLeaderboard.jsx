@@ -34,7 +34,7 @@ export default function StudentLeaderboard({ currentPlayerId, playerAnimal }) {
   return (
     <div className="page animate-fadeIn has-tab-bar" style={{ gap: 'var(--space-md)' }}>
       <h2 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 900, alignSelf: 'flex-start' }}>
-        🏆 Leaderboard
+        Leaderboard
       </h2>
 
       {/* Tabs */}

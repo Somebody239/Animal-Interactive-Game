@@ -16,28 +16,28 @@ export default function ScoreBreakdown({ roundScore, roundNumber }) {
       </h3>
       
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-md)' }}>
-        <span>🎁 Start Bonus</span>
+        <span>Start Bonus</span>
         <span style={{ fontWeight: 700, color: startBonus >= 0 ? 'var(--accent-mint-hover)' : 'var(--accent-coral)' }}>
           {startBonus >= 0 ? `+${startBonus}` : startBonus}
         </span>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-md)' }}>
-        <span>👥 Group Completion (+2 for valid group)</span>
+        <span>Group Completion (+2 for valid group)</span>
         <span style={{ fontWeight: 700, color: completionBonus >= 0 ? 'var(--accent-mint-hover)' : 'var(--accent-coral)' }}>
           {completionBonus >= 0 ? `+${completionBonus}` : completionBonus}
         </span>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-md)' }}>
-        <span>🎲 Group Event / Random Roll</span>
+        <span>Group Event / Random Roll</span>
         <span style={{ fontWeight: 700, color: groupBonus >= 0 ? 'var(--accent-mint-hover)' : 'var(--accent-coral)' }}>
           {groupBonus >= 0 ? `+${groupBonus}` : groupBonus}
         </span>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-md)' }}>
-        <span>⚠️ Teacher Applied Penalties</span>
+        <span>Teacher Applied Penalties</span>
         <span style={{ fontWeight: 700, color: 'var(--accent-coral)' }}>
           {penalty > 0 ? `-${penalty}` : '0'}
         </span>

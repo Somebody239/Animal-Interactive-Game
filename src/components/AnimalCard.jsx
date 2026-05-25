@@ -29,10 +29,10 @@ export default function AnimalCard({ animalKey, showDetails = true, flipped = fa
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-            <DetailRow icon="🚶" label="Movement" value={animal.movement} />
-            <DetailRow icon="🗣️" label="Speech" value={animal.speech} />
-            <DetailRow icon="👥" label="Group Rule" value={animal.groupRule} />
-            <DetailRow icon="⭐" label="Points" value={animal.pointRule} />
+            <DetailRow label="Movement" value={animal.movement} />
+            <DetailRow label="Speech" value={animal.speech} />
+            <DetailRow label="Group Rule" value={animal.groupRule} />
+            <DetailRow label="Points" value={animal.pointRule} />
             {animal.startBonus > 0 && (
               <div style={{
                 background: 'linear-gradient(135deg, rgba(255, 207, 86, 0.15), rgba(255, 207, 86, 0.05))',
@@ -41,7 +41,7 @@ export default function AnimalCard({ animalKey, showDetails = true, flipped = fa
                 fontWeight: 700,
                 color: '#A07A00',
               }}>
-                🏆 Start Bonus: +{animal.startBonus} point{animal.startBonus > 1 ? 's' : ''} each round
+                Start Bonus: +{animal.startBonus} point{animal.startBonus > 1 ? 's' : ''} each round
               </div>
             )}
           </div>
@@ -51,7 +51,7 @@ export default function AnimalCard({ animalKey, showDetails = true, flipped = fa
   );
 }
 
-function DetailRow({ icon, label, value }) {
+function DetailRow({ label, value }) {
   return (
     <div style={{
       display: 'flex',
@@ -61,7 +61,6 @@ function DetailRow({ icon, label, value }) {
       borderRadius: 'var(--radius-md)',
       fontSize: 'var(--font-size-sm)',
     }}>
-      <span style={{ flexShrink: 0 }}>{icon}</span>
       <div>
         <strong>{label}:</strong> {value}
       </div>

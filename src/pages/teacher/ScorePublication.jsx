@@ -141,11 +141,8 @@ export default function ScorePublication({ gameState, players, groups }) {
       const logRef = push(ref(db, 'logs'));
       await set(logRef, {
         text: `Round ${currentRound} scores successfully published!`,
-        timestamp: now(),
-        icon: '📊'
+        timestamp: now()
       });
-
-      addToast('Scores published to student devices!', 'success');
     } catch (err) {
       console.error(err);
       addToast('Failed to publish scores', 'error');
@@ -167,11 +164,12 @@ export default function ScorePublication({ gameState, players, groups }) {
         updates['game/state'] = 'round';
         updates['game/currentRound'] = next;
         updates['game/timerEnd'] = 0;
+        updates['game/timerRemaining'] = 0;
         updates['game/timerRunning'] = false;
+        updates['game/challengeRevealed'] = false;
       }
 
       await update(ref(db), updates);
-      addToast(isGameOver ? 'Game transitioned to End Game!' : `Round ${next} started!`, 'success');
     } catch (err) {
       console.error(err);
     }
@@ -187,7 +185,7 @@ export default function ScorePublication({ gameState, players, groups }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', borderBottom: '2px solid var(--bg-warm-dark)', paddingBottom: 'var(--space-sm)' }}>
         <div>
           <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 900 }}>
-            📊 Score Calculator & Publication
+            Score Calculator & Publication
           </h1>
           <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>
             Review, resolve random rolls, apply penalties, and publish.
@@ -199,13 +197,13 @@ export default function ScorePublication({ gameState, players, groups }) {
             disabled={publishing}
             className="btn btn--success"
           >
-            {publishing ? 'Publishing...' : '📢 Publish Scores'}
+            {publishing ? 'Publishing...' : 'Publish Scores'}
           </button>
           <button
             onClick={handleNextRound}
             className="btn btn--primary"
           >
-            {currentRound >= ROUNDS.length ? '🏁 Go to End Game' : '⏩ Start Next Round'}
+            {currentRound >= ROUNDS.length ? 'Go to End Game' : 'Start Next Round'}
           </button>
         </div>
       </div>
@@ -220,10 +218,10 @@ export default function ScorePublication({ gameState, players, groups }) {
                 <th style={{ padding: '12px' }}>Name</th>
                 <th>Animal Role</th>
                 <th>Group Status</th>
-                <th>🎁 Start</th>
-                <th>👥 Completion</th>
-                <th>🎲 Rolls/Events</th>
-                <th>⚠️ Penalty</th>
+                <th>Start</th>
+                <th>Completion</th>
+                <th>Rolls/Events</th>
+                <th>Penalty</th>
                 <th style={{ paddingRight: '12px' }}>Round Score</th>
               </tr>
             </thead>
@@ -311,7 +309,7 @@ export default function ScorePublication({ gameState, players, groups }) {
 
         {/* Right Area: Search, Penalty & Kick panel */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-          <h3 style={{ fontSize: 'var(--font-size-md)', fontWeight: 800 }}>👥 Manage Students</h3>
+          <h3 style={{ fontSize: 'var(--font-size-md)', fontWeight: 800 }}>Manage Students</h3>
           
           <input
             type="text"

@@ -13,7 +13,6 @@ export default function EndGameControl({ gameState, players }) {
     try {
       const visible = !gameState?.leaderboardVisible;
       await update(ref(db, 'game'), { leaderboardVisible: visible });
-      addToast(visible ? 'Leaderboard shown to students!' : 'Leaderboard hidden from students!', 'success');
     } catch (err) {
       console.error(err);
     }
@@ -22,7 +21,6 @@ export default function EndGameControl({ gameState, players }) {
   const handleRevealAnimals = async () => {
     try {
       await update(ref(db, 'game'), { animalsRevealed: true });
-      addToast('All student cards flipped!', 'success');
     } catch (err) {
       console.error(err);
     }
@@ -44,7 +42,6 @@ export default function EndGameControl({ gameState, players }) {
           groups: null,
           logs: null
         });
-        addToast('Game reset successfully!', 'success');
       } catch (err) {
         console.error(err);
       }
@@ -128,7 +125,7 @@ export default function EndGameControl({ gameState, players }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', borderBottom: '2px solid var(--bg-warm-dark)', paddingBottom: 'var(--space-sm)' }}>
         <div>
           <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 900 }}>
-            🏁 End Game Dashboard
+            End Game Dashboard
           </h1>
           <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>
             Debrief the simulation, print cards, or reset lobby.
@@ -136,10 +133,10 @@ export default function EndGameControl({ gameState, players }) {
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
           <button onClick={handlePrintCards} className="btn btn--secondary">
-            🖨️ Print Assigned Cards
+            Print Assigned Cards
           </button>
           <button onClick={handleResetGame} className="btn btn--danger">
-            🔄 Reset Game
+            Reset Game
           </button>
         </div>
       </div>
@@ -151,7 +148,7 @@ export default function EndGameControl({ gameState, players }) {
           className={`btn ${gameState?.leaderboardVisible ? 'btn--success' : 'btn--secondary'}`}
           style={{ flex: 1, minWidth: '240px' }}
         >
-          {gameState?.leaderboardVisible ? '👁️ Student Leaderboard: Visible' : '🙈 Student Leaderboard: Hidden'}
+          {gameState?.leaderboardVisible ? 'Student Leaderboard: Visible' : 'Student Leaderboard: Hidden'}
         </button>
         
         <button
@@ -159,7 +156,7 @@ export default function EndGameControl({ gameState, players }) {
           className={`btn ${gameState?.animalsRevealed ? 'btn--success' : 'btn--primary'}`}
           style={{ flex: 1, minWidth: '240px' }}
         >
-          {gameState?.animalsRevealed ? '🔓 Animal Identities: Flipped & Revealed' : '🔒 Reveal & Flip All Animals'}
+          {gameState?.animalsRevealed ? 'Animal Identities: Flipped & Revealed' : 'Reveal & Flip All Animals'}
         </button>
       </div>
 
@@ -168,7 +165,7 @@ export default function EndGameControl({ gameState, players }) {
         {/* Left Column: Final Leaderboard */}
         <div className="card" style={{ padding: 'var(--space-sm)' }}>
           <h2 style={{ padding: 'var(--space-md) var(--space-md) var(--space-xs)', fontSize: 'var(--font-size-lg)', fontWeight: 900 }}>
-            🏆 Final Class Standings (Revealed)
+            Final Class Standings (Revealed)
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {overallSorted.map((p, index) => {
@@ -203,7 +200,7 @@ export default function EndGameControl({ gameState, players }) {
         {/* Right Column: Discussion Cards */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
           <h2 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 900 }}>
-            💬 Classroom Debrief Guide
+            Classroom Debrief Guide
           </h2>
           {debriefCards.map((card, i) => (
             <div key={i} className="card card--warm animate-scaleIn" style={{ borderLeft: '4px solid var(--accent-lavender)' }}>

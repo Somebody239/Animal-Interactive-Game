@@ -36,8 +36,7 @@ export async function kickPlayer(playerId, playerObj, groupsObj) {
   const logRef = push(ref(db, 'logs'));
   updates[`logs/${logRef.key}`] = {
     text: `Student ${playerObj?.name || 'Unknown'} was removed by the teacher.`,
-    timestamp: Date.now(),
-    icon: '🚫'
+    timestamp: Date.now()
   };
 
   await update(ref(db), updates);

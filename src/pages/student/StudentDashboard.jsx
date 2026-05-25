@@ -31,6 +31,7 @@ export default function StudentDashboard({ player, players, groups, gameState, c
             players={players}
             groups={groups}
             currentRound={gameState?.currentRound || 1}
+            gameState={gameState}
           />
         );
       case 'leaderboard':

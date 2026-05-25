@@ -4,7 +4,7 @@ import { db, ref, update, set, kickPlayer } from '../../config/firebase.js';
 import { distributeAnimals, createAssignmentArray } from '../../utils/distribution.js';
 import { useToast } from '../../components/Toast.jsx';
 
-export default function Lobby({ players }) {
+export default function Lobby({ players, gameState }) {
   const addToast = useToast();
   const [showConfirm, setShowConfirm] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -15,14 +15,59 @@ export default function Lobby({ players }) {
   const count = playerList.length;
   const joinUrl = window.location.origin;
 
+  const handleToggleTestMode = async () => {
+    try {
+      const newTestMode = !gameState?.testMode;
+      await update(ref(db, 'game'), { testMode: newTestMode });
+    } catch (err) {
+      console.error(err);
+      addToast('Failed to toggle Test Mode', 'error');
+    }
+  };
+
+  const handleAddMockPlayers = async () => {
+    if (!gameState?.testMode) {
+      addToast('Please enable Test Mode first', 'error');
+      return;
+    }
+    const mockNames = [
+      'Bot Chicken A',
+      'Bot Chicken B',
+      'Bot Cow',
+      'Bot Rabbit',
+      'Bot Dog',
+      'Bot Cat',
+      'Bot Bird'
+    ];
+    try {
+      const updates = {};
+      mockNames.forEach((name, idx) => {
+        const id = `bot-${idx}-${Date.now().toString(36)}`;
+        updates[`players/${id}`] = {
+          name,
+          score: 0,
+          penalties: 0,
+          groupId: null,
+          joinedAt: Date.now() + idx,
+          isBot: true
+        };
+      });
+      await update(ref(db), updates);
+    } catch (err) {
+      console.error(err);
+      addToast('Failed to add bot players', 'error');
+    }
+  };
+
   const handlePrepareStart = () => {
-    if (count < 8) {
+    const isTestMode = gameState?.testMode;
+    if (count < 8 && !isTestMode) {
       addToast('Need at least 8 players to start the game', 'error');
       return;
     }
 
     try {
-      const dist = distributeAnimals(count);
+      const dist = distributeAnimals(count, isTestMode);
       const assign = createAssignmentArray(dist);
       setDistBreakdown(dist);
       setAssignments(assign);
@@ -51,18 +96,20 @@ export default function Lobby({ players }) {
         updates[`players/${player.id}/roundScores`] = null;
       });
 
-      // Update game state
+      // Update game state, preserving testMode
       updates['game'] = {
         state: 'round',
         currentRound: 1,
         timerRunning: false,
         timerEnd: 0,
+        timerRemaining: 0,
+        challengeRevealed: false,
         leaderboardVisible: false,
-        animalsRevealed: false
+        animalsRevealed: false,
+        testMode: gameState?.testMode || false
       };
 
       await update(ref(db), updates);
-      addToast('Game started successfully!', 'success');
     } catch (err) {
       console.error(err);
       addToast('Failed to start game', 'error');
@@ -75,7 +122,7 @@ export default function Lobby({ players }) {
   return (
     <div className="page page--wide animate-fadeIn" style={{ gap: 'var(--space-lg)', paddingBottom: 'var(--space-2xl)' }}>
       <h1 style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 900, textAlign: 'center', width: '100%' }}>
-        🎮 Classroom Lobby
+        Classroom Lobby
       </h1>
 
       <div style={{
@@ -94,6 +141,33 @@ export default function Lobby({ players }) {
             <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--font-size-sm)' }}>Scan to join or visit:</p>
             <strong style={{ fontSize: 'var(--font-size-lg)', color: 'var(--accent-sky)' }}>{joinUrl}</strong>
           </div>
+        </div>
+
+        {/* Test Mode Controls */}
+        <div className="card animate-fadeIn" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', justifyContent: 'center' }}>
+          <h2 style={{ fontSize: 'var(--font-size-xl)', fontWeight: 800 }}>Test Settings</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--font-size-sm)' }}>
+            Enable Test Mode to start with fewer than 8 players and get testing shortcuts.
+          </p>
+          
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--space-sm)', background: 'var(--bg-warm)', borderRadius: 'var(--radius-md)' }}>
+            <span style={{ fontWeight: 700 }}>Enable Test Mode</span>
+            <button 
+              onClick={handleToggleTestMode} 
+              className={`btn btn--small ${gameState?.testMode ? 'btn--success' : 'btn--secondary'}`}
+              style={{ minWidth: '80px' }}
+            >
+              {gameState?.testMode ? 'ON' : 'OFF'}
+            </button>
+          </div>
+
+          <button
+            onClick={handleAddMockPlayers}
+            disabled={!gameState?.testMode}
+            className="btn btn--secondary btn--full"
+          >
+            Add 7 Bot Players
+          </button>
         </div>
 
         {/* Players joined list */}
@@ -125,7 +199,6 @@ export default function Lobby({ players }) {
                   onClick={() => {
                     if (window.confirm(`Are you sure you want to remove ${p.name}?`)) {
                       kickPlayer(p.id, p, null);
-                      addToast(`${p.name} removed from lobby`, 'info');
                     }
                   }}
                   className="btn btn--small btn--danger animate-scaleIn"
@@ -145,11 +218,11 @@ export default function Lobby({ players }) {
 
           <button
             onClick={handlePrepareStart}
-            disabled={count < 8 || starting}
+            disabled={(count < 8 && !gameState?.testMode) || starting}
             className="btn btn--primary btn--large btn--full"
             style={{ marginTop: 'auto' }}
           >
-            {count < 8 ? 'Need at least 8 students' : 'Assign Roles & Start'}
+            {count < 8 && !gameState?.testMode ? 'Need at least 8 students' : 'Assign Roles & Start'}
           </button>
         </div>
       </div>
