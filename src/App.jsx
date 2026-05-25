@@ -16,6 +16,7 @@ import WaitingLobby from './pages/student/WaitingLobby.jsx';
 import StudentDashboard from './pages/student/StudentDashboard.jsx';
 import ScoreUpdate from './pages/student/ScoreUpdate.jsx';
 import EndGame from './pages/student/EndGame.jsx';
+import StudentLeaderboard from './pages/student/StudentLeaderboard.jsx';
 
 // Teacher Pages
 import AuthGate from './pages/teacher/AuthGate.jsx';
@@ -134,6 +135,8 @@ function StudentFlow() {
   const { groups, loading: groupsLoading } = useGroups();
   const { players } = usePlayers();
 
+  const [locallyDismissed, setLocallyDismissed] = useState(false);
+
   // Reset player storage if player was deleted from database
   useEffect(() => {
     if (playerId && !playerLoading && !player) {
@@ -142,6 +145,14 @@ function StudentFlow() {
       setPlayerId(null);
     }
   }, [playerId, playerLoading, player]);
+
+  // Reset local dismissal state when teacher hides the leaderboard
+  const isLeaderboardVisible = gameState?.leaderboardVisible;
+  useEffect(() => {
+    if (!isLeaderboardVisible) {
+      setLocallyDismissed(false);
+    }
+  }, [isLeaderboardVisible]);
 
   if (gameLoading || (playerId && playerLoading) || groupsLoading) {
     return (
@@ -155,6 +166,17 @@ function StudentFlow() {
   // S1: Join Screen
   if (!playerId || !player) {
     return <JoinScreen onJoinSuccess={(id) => setPlayerId(id)} />;
+  }
+
+  // Intercept and show Leaderboard overlay during round/scoring if visible and not dismissed
+  if (gameState?.state !== 'endgame' && isLeaderboardVisible && !locallyDismissed) {
+    return (
+      <StudentLeaderboard
+        currentPlayerId={player.id}
+        playerAnimal={player.animal}
+        onClose={() => setLocallyDismissed(true)}
+      />
+    );
   }
 
   const currentRound = gameState?.currentRound || 1;

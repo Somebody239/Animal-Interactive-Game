@@ -34,13 +34,14 @@ export default function RoundControl({ gameState, players, groups, currentRoundC
       await update(ref(db, 'game'), {
         timerRunning: true,
         timerEnd: end,
-        timerRemaining: null
+        timerRemaining: null,
+        challengeRevealed: true
       });
       
       // Log event
       const logRef = push(ref(db, 'logs'));
       await set(logRef, {
-        text: `Round ${gameState.currentRound} timer started (90s)`,
+        text: `Round ${gameState.currentRound} started & challenge revealed (90s)`,
         timestamp: now()
       });
     } catch (err) {
@@ -156,13 +157,19 @@ export default function RoundControl({ gameState, players, groups, currentRoundC
   };
 
   const handleRevealChallenge = async () => {
+    const end = Date.now() + 90 * 1000; // Also starts 1m 30s timer
     try {
-      await update(ref(db, 'game'), { challengeRevealed: true });
+      await update(ref(db, 'game'), {
+        challengeRevealed: true,
+        timerRunning: true,
+        timerEnd: end,
+        timerRemaining: null
+      });
 
       // Log event
       const logRef = push(ref(db, 'logs'));
       await set(logRef, {
-        text: `Round ${gameState.currentRound} challenge revealed to students`,
+        text: `Round ${gameState.currentRound} challenge revealed and timer started (90s)`,
         timestamp: now()
       });
     } catch (err) {

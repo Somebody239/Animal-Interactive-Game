@@ -23,7 +23,7 @@ export default function ScoreBreakdown({ roundScore, roundNumber }) {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-md)' }}>
-        <span>Group Completion (+2 for valid group)</span>
+        <span>Group Completion</span>
         <span style={{ fontWeight: 700, color: completionBonus >= 0 ? 'var(--accent-mint-hover)' : 'var(--accent-coral)' }}>
           {completionBonus >= 0 ? `+${completionBonus}` : completionBonus}
         </span>

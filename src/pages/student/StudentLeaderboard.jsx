@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { usePlayers } from '../../hooks/usePlayers.js';
 import { ANIMALS } from '../../config/animals.js';
 
-export default function StudentLeaderboard({ currentPlayerId, playerAnimal }) {
+export default function StudentLeaderboard({ currentPlayerId, playerAnimal, onClose }) {
   const { players, loading } = usePlayers();
   const [activeTab, setActiveTab] = useState('overall'); // 'overall' | 'animal'
 
@@ -23,9 +23,9 @@ export default function StudentLeaderboard({ currentPlayerId, playerAnimal }) {
   const overallSorted = [...allPlayers].sort((a, b) => b.score - a.score);
 
   // Filter & sort for own animal only
-  const animalDef = ANIMALS[playerAnimal];
+  const animalDef = playerAnimal ? ANIMALS[playerAnimal.toLowerCase()] : null;
   const animalSorted = allPlayers
-    .filter(p => p.animal === playerAnimal)
+    .filter(p => p.animal && playerAnimal && p.animal.toLowerCase() === playerAnimal.toLowerCase())
     .sort((a, b) => b.score - a.score);
 
   const myAnimalRank = animalSorted.findIndex(p => p.id === currentPlayerId) + 1;
@@ -33,9 +33,20 @@ export default function StudentLeaderboard({ currentPlayerId, playerAnimal }) {
 
   return (
     <div className="page animate-fadeIn has-tab-bar" style={{ gap: 'var(--space-md)' }}>
-      <h2 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 900, alignSelf: 'flex-start' }}>
-        Leaderboard
-      </h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+        <h2 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 900, margin: 0 }}>
+          Leaderboard
+        </h2>
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="btn btn--secondary btn--small"
+            style={{ fontWeight: 700, minHeight: '36px', height: '36px', padding: '0 12px' }}
+          >
+            ✕ Close
+          </button>
+        )}
+      </div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', width: '100%', background: 'var(--bg-warm)', padding: '4px', borderRadius: 'var(--radius-md)' }}>

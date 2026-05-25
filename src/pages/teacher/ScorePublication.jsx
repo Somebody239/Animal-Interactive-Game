@@ -167,6 +167,7 @@ export default function ScorePublication({ gameState, players, groups }) {
         updates['game/timerRemaining'] = 0;
         updates['game/timerRunning'] = false;
         updates['game/challengeRevealed'] = false;
+        updates['game/leaderboardVisible'] = false;
       }
 
       await update(ref(db), updates);
