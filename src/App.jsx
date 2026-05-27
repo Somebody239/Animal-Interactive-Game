@@ -60,8 +60,7 @@ function TeacherFlow() {
         timerRunning: false,
         timerEnd: 0,
         leaderboardVisible: false,
-        animalsRevealed: false,
-        testMode: false
+        animalsRevealed: false
       }).catch(err => console.error("Failed to initialize game:", err));
     }
   }, [gameState, gameLoading, isAuthenticated]);

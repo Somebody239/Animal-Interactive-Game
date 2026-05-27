@@ -6,8 +6,44 @@ import { ANIMALS } from '../../config/animals.js';
 export default function EndGameControl({ gameState, players }) {
   const addToast = useToast();
 
-  const allPlayers = Object.entries(players).map(([id, p]) => ({ id, ...p }));
+  const allPlayers = Object.entries(players || {}).map(([id, p]) => ({ id, ...p }));
   const overallSorted = [...allPlayers].sort((a, b) => b.score - a.score);
+
+  // 1. Overall Awards
+  const overallMaxScore = allPlayers.length > 0 ? Math.max(...allPlayers.map(p => p.score)) : 0;
+  const overallMinScore = allPlayers.length > 0 ? Math.min(...allPlayers.map(p => p.score)) : 0;
+  const overallWinners = allPlayers.filter(p => p.score === overallMaxScore && p.score > 0);
+  const overallLastPlaces = allPlayers.filter(p => p.score === overallMinScore);
+
+  // 2. Animal-Specific Awards
+  const animalGroups = ['chicken', 'rabbit', 'cow', 'dog', 'cat'];
+  const awardsByAnimal = animalGroups.map(key => {
+    const groupPlayers = allPlayers.filter(p => p.animal === key);
+    const anim = ANIMALS[key];
+    if (groupPlayers.length === 0) {
+      return { key, anim, empty: true };
+    }
+    const scores = groupPlayers.map(p => p.score);
+    const maxScore = Math.max(...scores);
+    const minScore = Math.min(...scores);
+    const best = groupPlayers.filter(p => p.score === maxScore);
+    const worst = groupPlayers.filter(p => p.score === minScore);
+    const allTied = maxScore === minScore;
+
+    return {
+      key,
+      anim,
+      players: groupPlayers,
+      maxScore,
+      minScore,
+      best,
+      worst,
+      allTied,
+      empty: false
+    };
+  });
+
+  const birdPlayers = allPlayers.filter(p => p.animal === 'bird');
 
   const handleToggleLeaderboard = async () => {
     try {
@@ -158,6 +194,121 @@ export default function EndGameControl({ gameState, players }) {
         >
           {gameState?.animalsRevealed ? 'Animal Identities: Flipped & Revealed' : 'Reveal & Flip All Animals'}
         </button>
+      </div>
+
+      {/* Overall Class Awards Banner */}
+      {allPlayers.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-md)', width: '100%' }}>
+          {/* Overall Winner Card */}
+          <div className="card card--glass animate-scaleIn" style={{ borderLeft: '5px solid var(--accent-gold)', display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
+              <span style={{ fontSize: '2rem' }}>🏆</span>
+              <div>
+                <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 900, textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Overall Winner</h3>
+                <p style={{ fontSize: 'var(--font-size-md)', fontWeight: 800 }}>
+                  {overallWinners.length > 0
+                    ? overallWinners.map(w => `${w.name} (${ANIMALS[w.animal]?.emoji} ${ANIMALS[w.animal]?.name})`).join(', ')
+                    : 'N/A'}
+                </p>
+              </div>
+            </div>
+            <div style={{ alignSelf: 'flex-end', fontSize: 'var(--font-size-sm)', fontWeight: 800, color: 'var(--accent-coral)' }}>
+              Score: {overallMaxScore} pts
+            </div>
+          </div>
+
+          {/* Overall Last Place Card */}
+          <div className="card card--glass animate-scaleIn" style={{ borderLeft: '5px solid var(--accent-coral)', display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
+              <span style={{ fontSize: '2rem' }}>📉</span>
+              <div>
+                <h3 style={{ fontSize: 'var(--font-size-sm)', fontWeight: 900, textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Overall Last Place</h3>
+                <p style={{ fontSize: 'var(--font-size-md)', fontWeight: 800 }}>
+                  {overallLastPlaces.length > 0
+                    ? overallLastPlaces.map(w => `${w.name} (${ANIMALS[w.animal]?.emoji} ${ANIMALS[w.animal]?.name})`).join(', ')
+                    : 'N/A'}
+                </p>
+              </div>
+            </div>
+            <div style={{ alignSelf: 'flex-end', fontSize: 'var(--font-size-sm)', fontWeight: 800, color: 'var(--accent-coral)' }}>
+              Score: {overallMinScore} pts
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Animal-Specific Performance Awards */}
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+        <h2 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 900, borderBottom: '2px solid var(--bg-warm-dark)', paddingBottom: 'var(--space-xs)' }}>
+          🐾 Animal Group Performance & Recognitions
+        </h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-md)' }}>
+          {awardsByAnimal.map(group => {
+            if (group.empty) return null;
+            return (
+              <div 
+                key={group.key} 
+                className="card card--animal animate-scaleIn"
+                style={{ 
+                  '--animal-color': group.anim.color,
+                  background: 'var(--bg-cream)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-sm)',
+                  boxShadow: 'var(--shadow-sm)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', borderBottom: '1px solid var(--bg-warm-dark)', paddingBottom: 'var(--space-xs)' }}>
+                  <span style={{ fontSize: '1.5rem' }}>{group.anim.emoji}</span>
+                  <span style={{ fontWeight: 900, fontSize: 'var(--font-size-md)' }}>{group.anim.name} Group</span>
+                </div>
+                
+                {group.allTied ? (
+                  <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>
+                    🤝 <strong>All Tied:</strong> Everyone scored <strong>{group.maxScore} pts</strong> ({group.players.map(p => p.name).join(', ')})
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)', fontSize: 'var(--font-size-sm)' }}>
+                    <div>
+                      🥇 <strong>Best:</strong> {group.best.map(p => p.name).join(', ')} <span style={{ color: 'var(--accent-mint-hover)', fontWeight: 800 }}>({group.maxScore} pts)</span>
+                    </div>
+                    <div>
+                      📉 <strong>Worst:</strong> {group.worst.map(p => p.name).join(', ')} <span style={{ color: 'var(--accent-coral)', fontWeight: 800 }}>({group.minScore} pts)</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Bird(s) Card */}
+          {birdPlayers.length > 0 && (
+            <div 
+              className="card card--animal animate-scaleIn"
+              style={{ 
+                '--animal-color': ANIMALS.bird.color,
+                background: 'var(--bg-cream)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-sm)',
+                boxShadow: 'var(--shadow-sm)'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', borderBottom: '1px solid var(--bg-warm-dark)', paddingBottom: 'var(--space-xs)' }}>
+                <span style={{ fontSize: '1.5rem' }}>🐦</span>
+                <span style={{ fontWeight: 900, fontSize: 'var(--font-size-md)' }}>Wild Bird Performer(s)</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)', fontSize: 'var(--font-size-sm)' }}>
+                {birdPlayers.map(p => (
+                  <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>{p.name}</span>
+                    <strong style={{ color: 'var(--text-secondary)' }}>{p.score} pts</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 'var(--space-lg)', width: '100%' }}>

@@ -15,59 +15,16 @@ export default function Lobby({ players, gameState }) {
   const count = playerList.length;
   const joinUrl = window.location.origin;
 
-  const handleToggleTestMode = async () => {
-    try {
-      const newTestMode = !gameState?.testMode;
-      await update(ref(db, 'game'), { testMode: newTestMode });
-    } catch (err) {
-      console.error(err);
-      addToast('Failed to toggle Test Mode', 'error');
-    }
-  };
 
-  const handleAddMockPlayers = async () => {
-    if (!gameState?.testMode) {
-      addToast('Please enable Test Mode first', 'error');
-      return;
-    }
-    const mockNames = [
-      'Bot Chicken A',
-      'Bot Chicken B',
-      'Bot Cow',
-      'Bot Rabbit',
-      'Bot Dog',
-      'Bot Cat',
-      'Bot Bird'
-    ];
-    try {
-      const updates = {};
-      mockNames.forEach((name, idx) => {
-        const id = `bot-${idx}-${Date.now().toString(36)}`;
-        updates[`players/${id}`] = {
-          name,
-          score: 0,
-          penalties: 0,
-          groupId: null,
-          joinedAt: Date.now() + idx,
-          isBot: true
-        };
-      });
-      await update(ref(db), updates);
-    } catch (err) {
-      console.error(err);
-      addToast('Failed to add bot players', 'error');
-    }
-  };
 
   const handlePrepareStart = () => {
-    const isTestMode = gameState?.testMode;
-    if (count < 8 && !isTestMode) {
+    if (count < 8) {
       addToast('Need at least 8 players to start the game', 'error');
       return;
     }
 
     try {
-      const dist = distributeAnimals(count, isTestMode);
+      const dist = distributeAnimals(count);
       const assign = createAssignmentArray(dist);
       setDistBreakdown(dist);
       setAssignments(assign);
@@ -96,7 +53,7 @@ export default function Lobby({ players, gameState }) {
         updates[`players/${player.id}/roundScores`] = null;
       });
 
-      // Update game state, preserving testMode
+      // Update game state
       updates['game'] = {
         state: 'round',
         currentRound: 1,
@@ -105,8 +62,7 @@ export default function Lobby({ players, gameState }) {
         timerRemaining: 0,
         challengeRevealed: false,
         leaderboardVisible: false,
-        animalsRevealed: false,
-        testMode: gameState?.testMode || false
+        animalsRevealed: false
       };
 
       await update(ref(db), updates);
@@ -143,32 +99,7 @@ export default function Lobby({ players, gameState }) {
           </div>
         </div>
 
-        {/* Test Mode Controls */}
-        <div className="card animate-fadeIn" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', justifyContent: 'center' }}>
-          <h2 style={{ fontSize: 'var(--font-size-xl)', fontWeight: 800 }}>Test Settings</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-            Enable Test Mode to start with fewer than 8 players and get testing shortcuts.
-          </p>
-          
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--space-sm)', background: 'var(--bg-warm)', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontWeight: 700 }}>Enable Test Mode</span>
-            <button 
-              onClick={handleToggleTestMode} 
-              className={`btn btn--small ${gameState?.testMode ? 'btn--success' : 'btn--secondary'}`}
-              style={{ minWidth: '80px' }}
-            >
-              {gameState?.testMode ? 'ON' : 'OFF'}
-            </button>
-          </div>
 
-          <button
-            onClick={handleAddMockPlayers}
-            disabled={!gameState?.testMode}
-            className="btn btn--secondary btn--full"
-          >
-            Add 7 Bot Players
-          </button>
-        </div>
 
         {/* Players joined list */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
@@ -218,11 +149,11 @@ export default function Lobby({ players, gameState }) {
 
           <button
             onClick={handlePrepareStart}
-            disabled={(count < 8 && !gameState?.testMode) || starting}
+            disabled={count < 8 || starting}
             className="btn btn--primary btn--large btn--full"
             style={{ marginTop: 'auto' }}
           >
-            {count < 8 && !gameState?.testMode ? 'Need at least 8 students' : 'Assign Roles & Start'}
+            {count < 8 ? 'Need at least 8 students' : 'Assign Roles & Start'}
           </button>
         </div>
       </div>

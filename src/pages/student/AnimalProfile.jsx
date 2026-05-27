@@ -60,6 +60,9 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   const currentRound = gameState?.currentRound || 1;
   const currentGroupId = player.groupId;
   const currentGroup = currentGroupId ? groups[currentGroupId] : null;
+
+  // Whether the timer has been started at all this round (used to hide animal identity)
+  const timerHasStarted = gameState?.timerEnd > 0 || gameState?.timerRunning || (gameState?.timerRemaining != null && gameState?.timerRemaining >= 0 && gameState?.challengeRevealed);
   const isCreator = currentGroup?.createdBy === player.id;
 
   // Initials generator for anonymous player display
@@ -75,7 +78,7 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   // ----------------------------------------------------
 
   const handleCreateGroup = async () => {
-    if (isTimeUp) return;
+    if (isTimeUp) { return; }
     setLoading(true);
     try {
       const groupRef = push(ref(db, 'groups'));
@@ -111,7 +114,7 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   };
 
   const triggerCreateGroup = () => {
-    if (isTimeUp) return;
+    if (isTimeUp) { return; }
     if (player.animal === 'cow') {
       setActionPending({ type: 'create' });
       setCowAlertOpen(true);
@@ -121,6 +124,7 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   };
 
   const handleLeaveGroup = async () => {
+    if (isTimeUp) return;
     if (!currentGroupId || !currentGroup) return;
     setLoading(true);
     try {
@@ -170,6 +174,7 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   };
 
   const handleSendInvite = async (invitedPlayerId) => {
+    if (isTimeUp) return;
     if (!currentGroupId || !currentGroup) return;
     try {
       const updates = {};
@@ -187,6 +192,7 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   };
 
   const handleAcceptInvite = async (inviteGroupId, inviteGroupName) => {
+    if (isTimeUp) return;
     setLoading(true);
     try {
       const updates = {};
@@ -249,6 +255,7 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   };
 
   const triggerAcceptInvite = (inviteGroupId, inviteGroupName) => {
+    if (isTimeUp) return;
     if (player.animal === 'cow') {
       setActionPending({ type: 'accept', id: inviteGroupId, name: inviteGroupName });
       setCowAlertOpen(true);
@@ -269,173 +276,6 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
   };
 
   // ----------------------------------------------------
-  // TEST / DEV TOOLS LOGIC (RETAINED FROM GROUP PANEL)
-  // ----------------------------------------------------
-
-  const handleToggleMember = async (otherId, otherName, inGroup) => {
-    if (!currentGroupId) return;
-    setLoading(true);
-    try {
-      const updates = {};
-      const currentMembers = { ...currentGroup.members };
-      
-      if (inGroup) {
-        delete currentMembers[otherId];
-        const remainingKeys = Object.keys(currentMembers);
-        if (remainingKeys.length === 0) {
-          updates[`groups/${currentGroupId}`] = null;
-        } else {
-          updates[`groups/${currentGroupId}/members/${otherId}`] = null;
-          updates[`groups/${currentGroupId}/valid`] = validateGroup({ members: currentMembers }, players, currentRoundConfig);
-        }
-        updates[`players/${otherId}/groupId`] = null;
-      } else {
-        const otherPlayer = players[otherId];
-        if (otherPlayer?.groupId) {
-          const oldGroup = groups[otherPlayer.groupId];
-          if (oldGroup) {
-            const rem = Object.keys(oldGroup.members || {}).filter(id => id !== otherId);
-            if (rem.length === 0) {
-              updates[`groups/${otherPlayer.groupId}`] = null;
-            } else {
-              updates[`groups/${otherPlayer.groupId}/members/${otherId}`] = null;
-              const remObj = {};
-              rem.forEach(id => { remObj[id] = oldGroup.members[id]; });
-              updates[`groups/${otherPlayer.groupId}/valid`] = validateGroup({ members: remObj }, players, currentRoundConfig);
-            }
-          }
-        }
-        currentMembers[otherId] = otherName;
-        updates[`groups/${currentGroupId}/members/${otherId}`] = otherName;
-        updates[`groups/${currentGroupId}/valid`] = validateGroup({ members: currentMembers }, players, currentRoundConfig);
-        updates[`players/${otherId}/groupId`] = currentGroupId;
-      }
-      await update(ref(db), updates);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAutoCreateTestGroup = async () => {
-    setLoading(true);
-    try {
-      let groupId = currentGroupId;
-      const updates = {};
-      
-      if (!groupId) {
-        const groupRef = push(ref(db, 'groups'));
-        groupId = groupRef.key;
-        const groupName = getNextGroupName();
-        updates[`groups/${groupId}`] = {
-          id: groupId,
-          name: groupName,
-          createdBy: player.id,
-          round: currentRound,
-          members: { [player.id]: player.name },
-          valid: false
-        };
-        updates[`players/${player.id}/groupId`] = groupId;
-      }
-
-      const allOtherPlayers = Object.entries(players)
-        .filter(([id]) => id !== player.id)
-        .map(([id, p]) => ({ id, ...p }));
-      
-      let requiredOtherCount = 3;
-      if (currentRound === 1) requiredOtherCount = 3;
-      else if (currentRound === 2) requiredOtherCount = 4;
-      else if (currentRound === 3) requiredOtherCount = 3;
-      else if (currentRound === 4) requiredOtherCount = 4;
-
-      const recruitedPlayers = [...allOtherPlayers];
-      const neededNewBots = requiredOtherCount - recruitedPlayers.length;
-      for (let i = 0; i < neededNewBots; i++) {
-        const botId = `bot-auto-${i}-${Date.now().toString(36)}`;
-        const botName = `Auto Bot ${String.fromCharCode(65 + i)}`;
-        const newBot = {
-          name: botName,
-          score: 0,
-          penalties: 0,
-          groupId: groupId,
-          joinedAt: Date.now() + i,
-          isBot: true
-        };
-        updates[`players/${botId}`] = newBot;
-        recruitedPlayers.push({ id: botId, ...newBot });
-      }
-
-      updates[`groups/${groupId}/members`] = { [player.id]: player.name };
-      const targetRecruits = recruitedPlayers.slice(0, requiredOtherCount);
-      
-      if (currentRound === 1) {
-        targetRecruits.forEach((p, idx) => {
-          let role = 'dog';
-          if (idx === 0) role = 'cow';
-          else if (idx === 1) role = 'chicken';
-          updates[`players/${p.id}/animal`] = role;
-          updates[`players/${p.id}/groupId`] = groupId;
-          updates[`groups/${groupId}/members/${p.id}`] = p.name;
-        });
-      } else if (currentRound === 2) {
-        targetRecruits.forEach((p, idx) => {
-          let role = 'dog';
-          if (idx === 0) role = 'rabbit';
-          else if (idx === 1) role = 'cat';
-          updates[`players/${p.id}/animal`] = role;
-          updates[`players/${p.id}/groupId`] = groupId;
-          updates[`groups/${groupId}/members/${p.id}`] = p.name;
-        });
-      } else if (currentRound === 3) {
-        targetRecruits.forEach((p, idx) => {
-          let role = 'cat';
-          if (idx === 0) role = 'cat';
-          else if (idx === 1) role = 'bird';
-          else if (idx === 2) role = 'dog';
-          updates[`players/${p.id}/animal`] = role;
-          updates[`players/${p.id}/groupId`] = groupId;
-          updates[`groups/${groupId}/members/${p.id}`] = p.name;
-        });
-      } else if (currentRound === 4) {
-        targetRecruits.forEach((p, idx) => {
-          let role = 'dog';
-          if (idx === 0) role = 'rabbit';
-          else if (idx === 1) role = 'chicken';
-          updates[`players/${p.id}/animal`] = role;
-          updates[`players/${p.id}/groupId`] = groupId;
-          updates[`groups/${groupId}/members/${p.id}`] = p.name;
-        });
-      }
-
-      targetRecruits.forEach(p => {
-        if (p.groupId && p.groupId !== groupId) {
-          updates[`groups/${p.groupId}/members/${p.id}`] = null;
-          const oldGroup = groups[p.groupId];
-          if (oldGroup) {
-            const rem = Object.keys(oldGroup.members || {}).filter(id => id !== p.id && !targetRecruits.some(tr => tr.id === id));
-            if (rem.length === 0) {
-              updates[`groups/${p.groupId}`] = null;
-            } else {
-              updates[`groups/${p.groupId}/members/${p.id}`] = null;
-              const remObj = {};
-              rem.forEach(id => { remObj[id] = oldGroup.members[id]; });
-              updates[`groups/${p.groupId}/valid`] = validateGroup({ members: remObj }, players, currentRoundConfig);
-            }
-          }
-        }
-      });
-
-      updates[`groups/${groupId}/valid`] = true;
-      await update(ref(db), updates);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ----------------------------------------------------
   // SLOT CONFIGURATION
   // ----------------------------------------------------
 
@@ -450,12 +290,12 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
       {/* Header: avatar circle + name + points */}
       <div className="profile-header">
         <div className="profile-header__left">
-          <div className="profile-avatar" style={{ background: animal.gradient }}>
-            {animal.emoji}
+          <div className="profile-avatar" style={{ background: timerHasStarted ? 'linear-gradient(135deg, #2D2016, #4A3728)' : animal.gradient }}>
+            {timerHasStarted ? '🔒' : animal.emoji}
           </div>
           <div className="profile-identity">
             <span className="profile-name">{player.name}</span>
-            <span className="profile-animal">{animal.name}</span>
+            <span className="profile-animal">{timerHasStarted ? 'Your Secret Role' : animal.name}</span>
           </div>
         </div>
         <div className="profile-points">
@@ -525,6 +365,23 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
         </div>
       )}
 
+      {/* Time's Up Banner */}
+      {isTimeUp && gameState?.state === 'round' && (
+        <div style={{
+          background: 'linear-gradient(135deg, var(--accent-coral), #FF5252)',
+          color: 'white',
+          padding: 'var(--space-md)',
+          borderRadius: 'var(--radius-md)',
+          textAlign: 'center',
+          fontWeight: 800,
+          fontSize: 'var(--font-size-lg)',
+          marginTop: 'var(--space-md)',
+          animation: 'pulse 2s ease-in-out infinite'
+        }}>
+          ⏰ Time's Up! Group formation is locked.
+        </div>
+      )}
+
       {/* Mini Group Formation Section (directly under the challenge requirement) */}
       {gameState?.state === 'round' && (
         <div className="group-section">
@@ -549,11 +406,11 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
               ) : (
                 <button
                   onClick={triggerCreateGroup}
-                  disabled={loading}
+                  disabled={loading || isTimeUp}
                   className="btn btn--primary btn--full animate-bounceIn"
-                  style={{ fontWeight: 800 }}
+                  style={{ fontWeight: 800, opacity: isTimeUp ? 0.5 : 1 }}
                 >
-                  Create New Group
+                  {isTimeUp ? '⏰ Time\'s Up' : 'Create New Group'}
                 </button>
               )}
 
@@ -572,11 +429,11 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
                       <div className="invite-card__actions">
                         <button
                           onClick={() => triggerAcceptInvite(inviteGroupId, invite.groupName)}
-                          disabled={loading}
+                          disabled={loading || isTimeUp}
                           className="btn btn--success invite-card__btn"
-                          style={{ fontWeight: 800 }}
+                          style={{ fontWeight: 800, opacity: isTimeUp ? 0.5 : 1 }}
                         >
-                          Accept
+                          {isTimeUp ? '⏰ Locked' : 'Accept'}
                         </button>
                         <button
                           onClick={() => handleDeclineInvite(inviteGroupId)}
@@ -632,7 +489,7 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
                   } else {
                     return (
                       <div key={`empty-${i}`} className="group-slot-wrapper">
-                        {isCreator ? (
+                        {isCreator && !isTimeUp ? (
                           <button
                             onClick={() => {
                               setSearchQuery('');
@@ -660,65 +517,20 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
                 })}
               </div>
 
-              <button
-                onClick={handleLeaveGroup}
-                disabled={loading}
-                className="btn btn--secondary btn--full btn--small"
-                style={{ fontWeight: 700, minHeight: '38px', marginTop: '4px' }}
-              >
-                {isCreator ? 'Disband Group' : 'Leave Group'}
-              </button>
-            </div>
-          )}
-
-          {/* Dev/Testing Tools inside the consolidated dashboard */}
-          {gameState?.testMode && (
-            <div className="card card--glass animate-fadeIn" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', borderLeft: '4px solid var(--accent-gold)', width: '100%', marginTop: 'var(--space-md)', padding: 'var(--space-md)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 800 }}>Test Mode: Group Builder</span>
-                <span className="badge badge--gold" style={{ fontSize: '9px', padding: '2px 6px' }}>Dev Shortcuts</span>
-              </div>
-
-              <button 
-                onClick={handleAutoCreateTestGroup} 
-                disabled={loading}
-                className="btn btn--primary btn--small"
-                style={{ alignSelf: 'flex-start', minHeight: '32px', fontSize: 'var(--font-size-xs)' }}
-              >
-                Auto-Create Valid Group for Round {currentRound}
-              </button>
-
-              {currentGroup && (
-                <div style={{ marginTop: 'var(--space-xs)' }}>
-                  <h4 style={{ fontSize: 'var(--font-size-xs)', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: 'var(--space-xs)' }}>
-                    Recruit/Dismiss Players (Bots & Others):
-                  </h4>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '140px', overflowY: 'auto', paddingRight: '4px' }}>
-                    {Object.entries(players)
-                      .filter(([id]) => id !== player.id)
-                      .map(([id, p]) => {
-                        const isMember = Object.keys(currentGroup.members || {}).includes(id);
-                        return (
-                          <div key={id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-warm)', padding: '4px 6px', borderRadius: 'var(--radius-sm)', fontSize: '11px' }}>
-                            <span>
-                              <strong>{p.name}</strong> ({p.animal ? p.animal.toUpperCase() : 'NO ROLE'})
-                            </span>
-                            <button
-                              onClick={() => handleToggleMember(id, p.name, isMember)}
-                              disabled={loading}
-                              className={`btn btn--small ${isMember ? 'btn--danger' : 'btn--success'}`}
-                              style={{ padding: '2px 6px', minHeight: '20px', fontSize: '9px' }}
-                            >
-                              {isMember ? '− Remove' : '+ Add'}
-                            </button>
-                          </div>
-                        );
-                      })}
-                  </div>
-                </div>
+              {!isTimeUp && (
+                <button
+                  onClick={handleLeaveGroup}
+                  disabled={loading}
+                  className="btn btn--secondary btn--full btn--small"
+                  style={{ fontWeight: 700, minHeight: '38px', marginTop: '4px' }}
+                >
+                  {isCreator ? 'Disband Group' : 'Leave Group'}
+                </button>
               )}
             </div>
           )}
+
+
         </div>
       )}
 
@@ -761,11 +573,11 @@ export default function AnimalProfile({ player, players = {}, groups = {}, gameS
                       <span className="search-result-item__name">{p.name}</span>
                       <button
                         onClick={() => handleSendInvite(id)}
-                        disabled={isInvited || loading}
+                        disabled={isInvited || loading || isTimeUp}
                         className={`btn btn--small ${isInvited ? 'btn--ghost' : 'btn--primary'}`}
-                        style={{ padding: '6px 12px', minHeight: '32px', fontSize: 'var(--font-size-xs)' }}
+                        style={{ padding: '6px 12px', minHeight: '32px', fontSize: 'var(--font-size-xs)', opacity: isTimeUp ? 0.5 : 1 }}
                       >
-                        {isInvited ? 'Invited' : 'Invite'}
+                        {isTimeUp ? '⏰ Locked' : isInvited ? 'Invited' : 'Invite'}
                       </button>
                     </div>
                   );

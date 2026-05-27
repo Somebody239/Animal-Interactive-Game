@@ -106,7 +106,7 @@ export const ANIMALS = {
     flavour: 'You are almost free, but you\'re still in their world.',
     movement: 'No restrictions.',
     speech: 'No restrictions.',
-    groupRule: 'May join a maximum of 2 groups per round.',
+    groupRule: 'No group restrictions. May freely join any group.',
     pointRule: 'No penalties.',
     startBonus: 2,
     canCreateGroup: true,
